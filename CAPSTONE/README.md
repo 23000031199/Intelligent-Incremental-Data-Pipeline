@@ -18,13 +18,19 @@ An enterprise-grade full-stack data engineering platform built with **React.js**
 
 ### 1. Database (PostgreSQL)
 
-Ensure PostgreSQL 14+ is running and create the database `capstone_pipeline` (or use `docker compose up -d` with the included `docker-compose.yml`).
+Ensure PostgreSQL 14+ is running and create the database `capstone_pipeline`, or start the bundled Docker Compose database (mapped to host port `5433` to avoid conflicting with a local PostgreSQL service on `5432`):
+
+```bash
+docker compose up -d
+```
 
 Configure `backend/.env` from `.env.example`:
 
 ```env
-DATABASE_URL=postgresql+psycopg2://postgres:postgres@localhost:5432/capstone_pipeline
+DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:5433/capstone_pipeline
 ```
+
+*(If using a local PostgreSQL instance on port `5432` instead of Docker Compose, update the port and credentials accordingly.)*
 
 ### 2. Backend
 
@@ -35,6 +41,10 @@ python -m venv .venv
 pip install -r requirements.txt
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
+
+Interactive Swagger docs are available at `http://localhost:8000/docs`. You can initialize the 7 database tables and default checkpoint via `POST /api/db/init` (or automatically on startup when PostgreSQL is reachable).
+
+*(Note: After changing `backend/.env`, restart `uvicorn` completely because `--reload` only watches Python files.)*
 
 Run backend unit tests:
 

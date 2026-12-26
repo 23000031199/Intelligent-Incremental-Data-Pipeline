@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { fetchFailureLogs, fetchRecoverySummary } from "../api/client";
-import { StatCard, SeverityBadge, StatusBadge, LoadingSpinner, EmptyState, fmtDate, fmtNumber } from "../components/shared";
+import { StatCard, SeverityBadge, LoadingSpinner, EmptyState, fmtDate, fmtNumber } from "../components/shared";
 
 const DEFAULT_FILTERS = { resolved: "", is_simulated: "", failure_type: "" };
 
@@ -8,6 +8,7 @@ export default function FailureDetection({ onRefreshKey }) {
   const [failures, setFailures]   = useState({ rows: [], total: 0 });
   const [summary, setSummary]     = useState(null);
   const [loading, setLoading]     = useState(true);
+  const [error, setError]         = useState(null);
   const [offset, setOffset]       = useState(0);
   const [filters, setFilters]     = useState({ resolved: "", is_simulated: "", failure_type: "" });
   const [expanded, setExpanded]   = useState(null);
@@ -15,6 +16,7 @@ export default function FailureDetection({ onRefreshKey }) {
 
   const load = useCallback(async (off, f) => {
     setLoading(true);
+    setError(null);
     try {
       const params = { limit: LIMIT, offset: off };
       if (f.resolved !== "") params.resolved = f.resolved === "true";
@@ -25,6 +27,8 @@ export default function FailureDetection({ onRefreshKey }) {
       // The API returns a list; we simulate total from summary
       setFailures({ rows: fl.data, total: fl.data.length });
       setSummary(sum.data);
+    } catch (err) {
+      setError(err?.response?.data?.detail || err?.message || "Failed to load failure logs.");
     } finally { setLoading(false); }
   }, []);
 
@@ -43,6 +47,11 @@ export default function FailureDetection({ onRefreshKey }) {
 
   return (
     <div className="page-content">
+      {error && (
+        <div className="ec-card mb-4" style={{ borderColor: "var(--red-400)", color: "var(--red-400)", fontSize: 13 }}>
+          <i className="bi bi-exclamation-octagon me-2" />{error}
+        </div>
+      )}
       <div className="row g-3 mb-4">
         {[
           { val: summary?.total_failures, label: "Total Failures", icon: "bi-shield-exclamation", color: "var(--red-400)" },
@@ -108,8 +117,16 @@ export default function FailureDetection({ onRefreshKey }) {
                         <td><span className="status-badge badge-high" style={{ fontSize: 10 }}>{f.failure_type}</span></td>
                         <td><SeverityBadge severity={f.severity} /></td>
                         <td style={{ color: "var(--cyan-400)", fontSize: 12 }}>{f.component}</td>
-                        <td><StatusBadge status={f.is_simulated ? "WARNING" : "IDLE"} /></td>
-                        <td><StatusBadge status={f.resolved ? "SUCCESS" : "FAILED"} /></td>
+                        <td>
+                          <span className={`status-badge ${f.is_simulated ? "badge-warning" : "badge-idle"}`} style={{ fontSize: 10 }}>
+                            {f.is_simulated ? "SIMULATED" : "REAL"}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`status-badge ${f.resolved ? "badge-success" : "badge-failed"}`} style={{ fontSize: 10 }}>
+                            {f.resolved ? "RESOLVED" : "OPEN"}
+                          </span>
+                        </td>
                         <td style={{ fontSize: 11, color: "var(--text-muted)" }}>{fmtDate(f.detected_at)}</td>
                         <td style={{ maxWidth: 260, fontSize: 12, color: "var(--orange-400)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={f.error_message}>
                           {f.error_message}
