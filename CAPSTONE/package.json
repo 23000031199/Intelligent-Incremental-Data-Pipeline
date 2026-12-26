@@ -1,0 +1,12 @@
+{
+  "name": "intelligent-incremental-data-pipeline",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Convenience root scripts forwarding npm commands to the React frontend.",
+  "scripts": {
+    "start": "npm --prefix frontend start",
+    "build": "npm --prefix frontend run build",
+    "test": "npm --prefix frontend test",
+    "install:frontend": "npm --prefix frontend install"
+  }
+}
